@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ---------- Paleta Agromeristem: verde hoja de banano + amarillo banano ---------- */
+:root {
+  color-scheme: light;
+  --bg: #f3f6f0;
+  --surface: #ffffff;
+  --surface-2: #f7faf5;
+  --border: #dbe4d5;
+  --text: #17261a;
+  --muted: #56685a;
+  --primary: #2e7d32;
+  --primary-hover: #25692a;
+  --primary-soft: #e3f1e1;
+  --primary-ink: #ffffff;
+  --accent: #f2c230;      /* amarillo banano */
+  --accent-soft: #fdf3cf;
+  --accent-ink: #4a3a00;
+  --danger: #c62828;
+  --danger-soft: #fde8e7;
+  --warning: #b26a00;
+  --warning-soft: #fff1d6;
+  --info: #1f6fc7;
+  --info-soft: #e3effc;
+  /* gráficos (validados para daltonismo) */
+  --chart-in: #2e8b3e;
+  --chart-out: #ec4647;
+  --chart-1: #2e8b3e;
+  --chart-2: #257de0;
+  --chart-3: #f2a600;
+  --chart-4: #6a4ce2;
+  --chart-grid: #e6ece3;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e140f;
+  --surface: #151d16;
+  --surface-2: #1b251c;
+  --border: #2a382c;
+  --text: #e7efe5;
+  --muted: #9fb1a2;
+  --primary: #4caf50;
+  --primary-hover: #5cc061;
+  --primary-soft: #1d3320;
+  --primary-ink: #08140a;
+  --accent: #f5cd4a;
+  --accent-soft: #3a3214;
+  --accent-ink: #fff3c4;
+  --danger: #ef6b6b;
+  --danger-soft: #3a1b1b;
+  --warning: #f0a947;
+  --warning-soft: #3a2a12;
+  --info: #5aa2f0;
+  --info-soft: #16283d;
+  --chart-in: #3fae4f;
+  --chart-out: #eb6263;
+  --chart-1: #3fae4f;
+  --chart-2: #338ced;
+  --chart-3: #d28e05;
+  --chart-4: #9887ef;
+  --chart-grid: #243026;
+}
+
+/* Tamaño de letra por usuario */
+html { font-size: 16px; }
+html[data-font="grande"] { font-size: 18px; }
+html[data-font="muy-grande"] { font-size: 20px; }
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-ink: var(--primary-ink);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+  .card { @apply rounded-2xl border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]; }
+  .card-title { @apply text-lg font-semibold text-ink; }
+  .card-sub { @apply text-sm text-muted; }
+
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-base font-semibold transition-colors min-h-11 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary; }
+  .btn-primary { @apply bg-primary text-primary-ink hover:bg-primary-hover; }
+  .btn-secondary { @apply border border-line bg-surface text-ink hover:bg-surface-2; }
+  .btn-ghost { @apply text-ink hover:bg-surface-2; }
+  .btn-danger { @apply border border-danger/40 bg-danger-soft text-danger hover:bg-danger hover:text-white; }
+  .btn-sm { @apply min-h-9 px-3 py-1.5 text-sm rounded-lg; }
+
+  .label { @apply mb-1.5 block text-sm font-semibold text-ink; }
+  .hint { @apply mt-1 text-sm text-muted; }
+  .input { @apply block w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-base text-ink placeholder:text-muted/70 min-h-11 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25; }
+  .input-sm { @apply min-h-9 rounded-lg px-2 py-1.5 text-sm; }
+
+  .table-wrap { @apply overflow-x-auto rounded-xl border border-line; }
+  .table { @apply w-full border-collapse text-left text-base; }
+  .table th { @apply bg-surface-2 px-4 py-3 text-sm font-semibold text-muted whitespace-nowrap border-b border-line; }
+  .table td { @apply px-4 py-3 border-b border-line align-middle; }
+  .table tbody tr:last-child td { @apply border-b-0; }
+  .table tbody tr:hover td { @apply bg-surface-2; }
+  .table tfoot td { @apply bg-surface-2 px-4 py-3 font-semibold border-t border-line; }
+  .num { @apply text-right tabular-nums whitespace-nowrap; }
+
+  .badge { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-medium whitespace-nowrap; }
+  .dot { @apply inline-block h-3 w-3 shrink-0 rounded-full; }
+}
