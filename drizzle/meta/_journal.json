@@ -15,6 +15,13 @@
       "when": 1798071564810,
       "tag": "0001_sesiones",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1798079083546,
+      "tag": "0002_dia_pago",
+      "breakpoints": true
     }
   ]
 }

@@ -1,10 +1,12 @@
 import { requireUser } from "@/lib/auth";
 import Link from "next/link";
 import { desc, eq, sql } from "drizzle-orm";
-import { TrendingUp, TrendingDown, Scale, HandCoins, Upload, Plus } from "lucide-react";
+import { TrendingUp, TrendingDown, Scale, HandCoins, Upload, Plus, Wallet, ArrowRight } from "lucide-react";
 import { db, t } from "@/db";
 import { byCategory, monthlyTotals, topWithOther, totals } from "@/lib/queries/finanzas";
-import { addMonths, lastMonths, today } from "@/lib/dates";
+import { pendingPayroll } from "@/lib/queries/haciendas";
+import { listHaciendas } from "@/lib/queries/common";
+import { addDays, addMonths, lastMonths, today, weekStart } from "@/lib/dates";
 import { fmtDate, fmtMoney, fmtMonth } from "@/lib/format";
 import { Card, PageHeader, Stat } from "@/components/ui";
 import { BarsChart, DonutChart, LinesChart } from "@/components/charts";
@@ -16,11 +18,17 @@ export default async function FinanzasPage({ searchParams }: { searchParams: Pro
   await requireUser();
   const sp = await searchParams;
   const { from, to } = periodFromParams(sp, addMonths(today(), -11));
-  const [tot, monthly, egCat, inCat, porCobrar, ultimos] = await Promise.all([
+  const [tot, monthly, egCat, inCat, porCobrar, ultimos, pending, haciendas] = await Promise.all([
     totals(from, to), monthlyTotals(from, to), byCategory("egreso", from, to), byCategory("ingreso", from, to),
     db.select({ s: sql<number>`COALESCE(SUM(${t.ordenesTrabajo.total}),0)`.mapWith(Number) }).from(t.ordenesTrabajo).where(eq(t.ordenesTrabajo.status, "terminada")),
     db.select().from(t.movimientos).orderBy(desc(t.movimientos.date), desc(t.movimientos.id)).limit(8),
+    pendingPayroll(8),
+    listHaciendas(),
   ]);
+  const hName = new Map(haciendas.map((h) => [h.id, h]));
+  const porPagar = pending.filter((p) => p.pending > 0).sort((a, b) => b.week.localeCompare(a.week));
+  const totalPorPagar = porPagar.reduce((a, p) => a + p.pending, 0);
+  const thisWeek = weekStart(today());
   const months = lastMonths(Math.min(24, Math.max(1, monthDiff(from, to) + 1)), to);
   let running = 0;
   const data = months.map((m) => {
@@ -39,12 +47,38 @@ export default async function FinanzasPage({ searchParams }: { searchParams: Pro
           <Link href="/finanzas/importar" className="btn btn-primary"><Upload className="h-5 w-5" /> Importar SRI / banco</Link>
         </>} />
       <div className="mb-6"><PeriodFilter from={from} to={to} /></div>
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <Stat label="Ingresos" value={fmtMoney(tot.ingresos)} icon={TrendingUp} tone="green" href={`/finanzas/movimientos?tipo=ingreso&desde=${from}&hasta=${to}`} />
         <Stat label="Gastos" value={fmtMoney(tot.egresos)} icon={TrendingDown} tone="red" href={`/finanzas/movimientos?tipo=egreso&desde=${from}&hasta=${to}`} />
         <Stat label="Resultado (ingresos − gastos)" value={fmtMoney(balance)} icon={Scale} tone={balance >= 0 ? "green" : "red"} />
         <Stat label="Por cobrar (órdenes terminadas)" value={fmtMoney(porCobrar[0]?.s ?? 0)} icon={HandCoins} tone="yellow" href="/maquinaria/ordenes?estado=terminada" />
+        <Stat label="Nómina por pagar" value={fmtMoney(totalPorPagar)} hint={porPagar.length ? `${porPagar.reduce((a, p) => a + p.people, 0)} pago(s) pendiente(s)` : "Todo pagado"} icon={Wallet} tone={totalPorPagar > 0 ? "orange" : "green"} href="#nomina" />
       </div>
+      <Card id="nomina" title="Nómina por pagar" subtitle="Lo trabajado según la asistencia que todavía no está marcado como pagado (últimas 8 semanas)" icon={Wallet} className="mb-6">
+        {porPagar.length === 0 ? (
+          <p className="rounded-xl bg-primary-soft px-4 py-3 text-base font-medium text-primary">✅ No hay nómina pendiente de pago.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>Hacienda</th><th>Semana</th><th className="num">Total</th><th className="num">Ya pagado</th><th className="num">Por pagar</th><th></th></tr></thead>
+              <tbody>{porPagar.map((p) => {
+                const h = hName.get(p.haciendaId);
+                return (
+                  <tr key={`${p.haciendaId}-${p.week}`}>
+                    <td><span className="flex items-center gap-2 font-semibold"><span className="dot" style={{ background: h?.color }} />{h?.name}</span></td>
+                    <td className="whitespace-nowrap">{fmtDate(p.week, { year: false })} al {fmtDate(addDays(p.week, 6), { year: false })}{p.week === thisWeek && <span className="ml-2 text-sm text-muted">(esta semana)</span>}</td>
+                    <td className="num">{fmtMoney(p.total)}</td>
+                    <td className="num">{fmtMoney(p.paid)}</td>
+                    <td className="num font-bold text-warning">{fmtMoney(p.pending)}</td>
+                    <td className="text-right"><Link href={`/haciendas/${p.haciendaId}/nomina?semana=${p.week}`} className="btn btn-ghost btn-sm">Pagar <ArrowRight className="h-4 w-4" /></Link></td>
+                  </tr>
+                );
+              })}</tbody>
+              <tfoot><tr><td colSpan={4}>Total por pagar</td><td className="num">{fmtMoney(totalPorPagar)}</td><td></td></tr></tfoot>
+            </table>
+          </div>
+        )}
+      </Card>
       <div className="grid gap-6 xl:grid-cols-3">
         <Card title="Ingresos y gastos por mes" className="xl:col-span-2">
           <BarsChart data={data} xKey="mes" money series={[{ key: "ingresos", label: "Ingresos", color: "var(--chart-in)" }, { key: "egresos", label: "Gastos", color: "var(--chart-out)" }]} />

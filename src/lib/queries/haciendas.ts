@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, between, eq, inArray, sql } from "drizzle-orm";
 import { db, t } from "@/db";
-import { addDays } from "@/lib/dates";
+import { addDays, today, weekStart } from "@/lib/dates";
 
 /** Nómina de una semana: suma de asistencias × tarifa + ajustes guardados. */
 export async function payrollForWeek(haciendaId: number, weekStart: string) {
@@ -101,4 +101,75 @@ export async function plantSummary(haciendaId: number | null, from: string, to: 
     problems,
     list,
   };
+}
+
+export type PendingWeek = { haciendaId: number; week: string; total: number; paid: number; pending: number; people: number };
+
+/**
+ * Nómina por pagar de las últimas `weeks` semanas (incluida la actual), por hacienda y semana.
+ * Cuenta lo trabajado en asistencia más los ajustes guardados, menos lo ya marcado como pagado.
+ */
+export async function pendingPayroll(weeks = 8): Promise<PendingWeek[]> {
+  const ws = weekStart(today());
+  const from = addDays(ws, -7 * (weeks - 1));
+  const weekExpr = sql<string>`DATE_SUB(${t.asistencias.date}, INTERVAL WEEKDAY(${t.asistencias.date}) DAY)`;
+  const [base, pagos, activeH] = await Promise.all([
+    db.select({
+      h: t.asistencias.haciendaId, w: weekExpr.as("w"), tid: t.asistencias.trabajadorId,
+      base: sql<number>`SUM(${t.asistencias.quantity} * ${t.asistencias.rate})`.mapWith(Number),
+    }).from(t.asistencias).where(between(t.asistencias.date, from, addDays(ws, 6)))
+      .groupBy(t.asistencias.haciendaId, sql`w`, t.asistencias.trabajadorId),
+    db.select().from(t.pagosNomina).where(between(t.pagosNomina.weekStart, from, ws)),
+    db.select({ id: t.haciendas.id }).from(t.haciendas).where(eq(t.haciendas.active, true)),
+  ]);
+  const active = new Set(activeH.map((h) => h.id));
+  const lines = new Map<string, { h: number; w: string; base: number; extra: number; discount: number; paid: boolean }>();
+  for (const r of base) {
+    const w = String(r.w).slice(0, 10);
+    lines.set(`${r.h}|${w}|${r.tid}`, { h: r.h, w, base: r.base, extra: 0, discount: 0, paid: false });
+  }
+  for (const p of pagos) {
+    const k = `${p.haciendaId}|${p.weekStart}|${p.trabajadorId}`;
+    const l = lines.get(k) ?? { h: p.haciendaId, w: p.weekStart, base: 0, extra: 0, discount: 0, paid: false };
+    lines.set(k, { ...l, extra: p.extra, discount: p.discount, paid: p.paid });
+  }
+  const out = new Map<string, PendingWeek>();
+  for (const l of lines.values()) {
+    if (!active.has(l.h)) continue;
+    const total = Math.round((l.base + l.extra - l.discount) * 100) / 100;
+    if (total === 0) continue;
+    const k = `${l.h}|${l.w}`;
+    const o = out.get(k) ?? { haciendaId: l.h, week: l.w, total: 0, paid: 0, pending: 0, people: 0 };
+    o.total += total;
+    if (l.paid) o.paid += total;
+    else { o.pending += total; o.people += 1; }
+    out.set(k, o);
+  }
+  return [...out.values()].map((o) => ({ ...o, total: Math.round(o.total * 100) / 100, paid: Math.round(o.paid * 100) / 100, pending: Math.round(o.pending * 100) / 100 }))
+    .sort((a, b) => a.week.localeCompare(b.week) || a.haciendaId - b.haciendaId);
+}
+
+export type PlantLot = { variety: string; lot: string | null; stock: number; enferma: number; mutacion: number };
+
+/** Plantas que hay hoy en la hacienda, por variedad y lote (solo las que tienen existencias). */
+export async function plantLots(haciendaId: number, excludeId?: number): Promise<PlantLot[]> {
+  const rows = await db.select({
+    variety: t.plantMovimientos.variety, lot: t.plantMovimientos.lot, type: t.plantMovimientos.type,
+    qty: sql<number>`SUM(${t.plantMovimientos.quantity})`.mapWith(Number),
+  }).from(t.plantMovimientos)
+    .where(and(eq(t.plantMovimientos.haciendaId, haciendaId), excludeId ? sql`${t.plantMovimientos.id} <> ${excludeId}` : undefined))
+    .groupBy(t.plantMovimientos.variety, t.plantMovimientos.lot, t.plantMovimientos.type);
+  const map = new Map<string, PlantLot>();
+  for (const r of rows) {
+    const lot = r.lot?.trim() || null;
+    const k = `${r.variety.trim().toLowerCase()}|${(lot ?? "").toLowerCase()}`;
+    const v = map.get(k) ?? { variety: r.variety.trim(), lot, stock: 0, enferma: 0, mutacion: 0 };
+    if (r.type === "entrada") v.stock += r.qty;
+    else if (r.type === "salida" || r.type === "descarte") v.stock -= r.qty;
+    else if (r.type === "enferma") v.enferma += r.qty;
+    else if (r.type === "mutacion") v.mutacion += r.qty;
+    map.set(k, v);
+  }
+  return [...map.values()].filter((v) => v.stock > 0)
+    .sort((a, b) => a.variety.localeCompare(b.variety, "es") || (a.lot ?? "").localeCompare(b.lot ?? "", "es", { numeric: true }));
 }

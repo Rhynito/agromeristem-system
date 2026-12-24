@@ -21,9 +21,9 @@ export function PageHeader({ title, subtitle, actions, back }: { title: ReactNod
   );
 }
 
-export function Card({ title, subtitle, icon: Icon, action, children, className = "" }: { title?: ReactNode; subtitle?: ReactNode; icon?: LucideIcon; action?: ReactNode; children?: ReactNode; className?: string }) {
+export function Card({ title, subtitle, icon: Icon, action, children, className = "", id }: { title?: ReactNode; subtitle?: ReactNode; icon?: LucideIcon; action?: ReactNode; children?: ReactNode; className?: string; id?: string }) {
   return (
-    <section className={`card ${className}`}>
+    <section id={id} className={`card scroll-mt-6 ${className}`}>
       {(title || action) && (
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>

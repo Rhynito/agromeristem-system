@@ -19,15 +19,17 @@ export function AttendanceGrid({ workers, labores, days, initial }: { workers: W
   });
   const set = (k: string, patch: Partial<Cell>) => setCells((s) => ({ ...s, [k]: { ...s[k], ...patch } }));
 
-  const fillDefaults = (workDays: number) => {
+  /** Labor habitual de la persona (o la primera de la lista si no tiene). */
+  const defaultFor = (w: Worker) => (w.defaultLaborId ? lab.get(w.defaultLaborId) : undefined) ?? labores[0];
+  const present = (w: Worker): Cell => { const l = defaultFor(w); return l ? { laborId: l.id, qty: String(l.defaultQty) } : { laborId: "", qty: "" }; };
+
+  const fillDefaults = (workDays: number, only?: Worker) => {
     setCells((s) => {
       const n = { ...s };
-      for (const w of workers) {
-        const l = w.defaultLaborId ? lab.get(w.defaultLaborId) : undefined;
-        if (!l) continue;
+      for (const w of only ? [only] : workers) {
         days.slice(0, workDays).forEach((d) => {
           const k = `${w.id}_${d}`;
-          if (!n[k].laborId) n[k] = { laborId: l.id, qty: String(l.defaultQty) };
+          if (!n[k].laborId) n[k] = present(w);
         });
       }
       return n;
@@ -68,43 +70,62 @@ export function AttendanceGrid({ workers, labores, days, initial }: { workers: W
             </tr>
           </thead>
           <tbody>
-            {workers.map((w) => (
-              <tr key={w.id}>
-                <td className="sticky left-0 z-10 bg-surface font-semibold whitespace-nowrap">{w.name}</td>
-                {days.map((d) => {
-                  const k = `${w.id}_${d}`;
-                  const c = cells[k];
-                  const l = c.laborId ? lab.get(c.laborId) : undefined;
-                  return (
-                    <td key={d} className="p-1.5" style={l ? { background: `color-mix(in srgb, ${l.color} 18%, transparent)` } : undefined}>
-                      <div className="flex min-w-36 flex-col gap-1">
-                        <select
-                          name={`l_${k}`}
-                          className="input input-sm"
-                          value={c.laborId}
-                          onChange={(e) => {
-                            const id = e.target.value ? Number(e.target.value) : "";
-                            const nl = id ? lab.get(id) : undefined;
-                            set(k, { laborId: id, qty: nl ? (c.qty && l?.payType === nl.payType ? c.qty : String(nl.defaultQty)) : "" });
-                          }}
-                          aria-label={`${w.name} ${d}`}
-                        >
-                          <option value="">No trabajó</option>
-                          {labores.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-                        </select>
-                        {l && (
-                          <label className="flex items-center gap-1 text-xs text-muted">
-                            <input name={`q_${k}`} className="input input-sm w-16" inputMode="decimal" value={c.qty} onChange={(e) => set(k, { qty: e.target.value })} />
-                            {l.payType === "hora" ? "horas" : "día(s)"}
+            {workers.map((w) => {
+              const habitual = defaultFor(w);
+              return (
+                <tr key={w.id}>
+                  <td className="sticky left-0 z-10 bg-surface align-top">
+                    <p className="whitespace-nowrap font-semibold">{w.name}</p>
+                    {habitual && <p className="flex items-center gap-1.5 whitespace-nowrap text-xs text-muted"><span className="dot" style={{ background: habitual.color }} />{habitual.name}{!w.defaultLaborId && " (sin labor fija)"}</p>}
+                    <button type="button" className="mt-1 text-xs font-semibold text-primary hover:underline" onClick={() => fillDefaults(6, w)}>Marcar lun–sáb</button>
+                  </td>
+                  {days.map((d) => {
+                    const k = `${w.id}_${d}`;
+                    const c = cells[k];
+                    const l = c.laborId ? lab.get(c.laborId) : undefined;
+                    const changed = l && habitual && l.id !== habitual.id;
+                    return (
+                      <td key={d} className="p-1.5 align-top" style={l ? { background: `color-mix(in srgb, ${l.color} 16%, transparent)` } : undefined}>
+                        <div className="flex min-w-32 flex-col gap-1.5">
+                          <label className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-sm font-semibold">
+                            <input
+                              type="checkbox"
+                              className="h-6 w-6 shrink-0 accent-[var(--primary)]"
+                              checked={!!l}
+                              onChange={(e) => set(k, e.target.checked ? present(w) : { laborId: "", qty: "" })}
+                              aria-label={`${w.name} trabajó el ${d}`}
+                            />
+                            <span className={l ? "text-ink" : "text-muted font-normal"}>{l ? "Vino" : "No vino"}</span>
                           </label>
-                        )}
-                      </div>
-                    </td>
-                  );
-                })}
-                <td className="num font-semibold">{money.format(totalFor(w))}</td>
-              </tr>
-            ))}
+                          {l && (
+                            <>
+                              <select
+                                name={`l_${k}`}
+                                className={`input input-sm ${changed ? "border-warning font-semibold" : ""}`}
+                                value={c.laborId}
+                                onChange={(e) => {
+                                  const nl = lab.get(Number(e.target.value));
+                                  if (nl) set(k, { laborId: nl.id, qty: c.qty && l.payType === nl.payType ? c.qty : String(nl.defaultQty) });
+                                }}
+                                aria-label={`Labor de ${w.name} el ${d}`}
+                                title={changed ? "Labor distinta a la habitual" : "Labor habitual"}
+                              >
+                                {labores.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                              </select>
+                              <label className="flex items-center gap-1 text-xs text-muted">
+                                <input name={`q_${k}`} className="input input-sm w-16" inputMode="decimal" value={c.qty} onChange={(e) => set(k, { qty: e.target.value })} aria-label={`Cantidad de ${w.name} el ${d}`} />
+                                {l.payType === "hora" ? "horas" : "día(s)"}
+                              </label>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    );
+                  })}
+                  <td className="num align-top font-semibold">{money.format(totalFor(w))}</td>
+                </tr>
+              );
+            })}
           </tbody>
           <tfoot>
             <tr><td colSpan={days.length + 1}>Total de la semana</td><td className="num">{money.format(workers.reduce((a, w) => a + totalFor(w), 0))}</td></tr>

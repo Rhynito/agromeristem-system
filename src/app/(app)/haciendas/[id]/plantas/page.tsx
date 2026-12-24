@@ -4,15 +4,16 @@ import { sql } from "drizzle-orm";
 import { Sprout, ArrowDownToLine, ArrowUpFromLine, Bug, Dna, Trash2, Plus, Pencil } from "lucide-react";
 import { db, t } from "@/db";
 import { getHacienda } from "@/lib/queries/common";
-import { PLANT_TYPES, plantLabel, plantSummary } from "@/lib/queries/haciendas";
+import { PLANT_TYPES, plantLabel, plantLots, plantSummary } from "@/lib/queries/haciendas";
+import { PlantForm } from "./plant-form";
 import { lastMonths, today } from "@/lib/dates";
 import { fmtDate, fmtMonth, fmtNum } from "@/lib/format";
-import { Badge, Card, Empty, Field, FileLink, Stat } from "@/components/ui";
+import { Badge, Card, Empty, FileLink, Stat } from "@/components/ui";
 import { BarsChart } from "@/components/charts";
-import { ConfirmButton, SubmitButton } from "@/components/client";
+import { ConfirmButton } from "@/components/client";
 import { PeriodFilter, periodFromParams } from "@/components/period-filter";
 import { PlantasPdf } from "@/components/reports";
-import { deletePlantMovimiento, savePlantMovimiento } from "../../actions";
+import { deletePlantMovimiento } from "../../actions";
 
 const toneOf = (k: string) => PLANT_TYPES.find((p) => p.key === k)?.tone ?? "gray";
 
@@ -21,10 +22,12 @@ export default async function PlantasPage({ params, searchParams }: { params: Pr
   const id = Number((await params).id);
   const sp = await searchParams;
   const { from, to } = periodFromParams(sp, today().slice(0, 4) + "-01-01");
-  const [h, s, varieties] = await Promise.all([
+  const editId = Number(sp.editar) || undefined;
+  const [h, s, varieties, lots] = await Promise.all([
     getHacienda(id),
     plantSummary(id, from, to),
     db.selectDistinct({ v: t.plantMovimientos.variety }).from(t.plantMovimientos).orderBy(sql`1`),
+    plantLots(id, editId),
   ]);
   const editing = s.list.find((m) => m.id === Number(sp.editar));
   const months = [...new Set([...lastMonths(1, to), ...s.monthly.map((m) => m.month)])].sort();
@@ -68,41 +71,16 @@ export default async function PlantasPage({ params, searchParams }: { params: Pr
         </Card>
         <div id="form">
           <Card title={editing ? "Editar registro" : "Registrar plantas"} icon={editing ? Pencil : Plus}>
-            <form action={savePlantMovimiento} encType="multipart/form-data" className="space-y-4" key={editing?.id ?? defaultType}>
-              <input type="hidden" name="haciendaId" value={id} />
-              {editing && <input type="hidden" name="id" value={editing.id} />}
-              <fieldset>
-                <legend className="label">¿Qué pasó? *</legend>
-                <div className="grid gap-2">
-                  {PLANT_TYPES.map((p) => (
-                    <label key={p.key} className="flex cursor-pointer items-center gap-3 rounded-xl border border-line px-3 py-2.5 text-base has-[:checked]:border-primary has-[:checked]:bg-primary-soft">
-                      <input type="radio" name="type" value={p.key} defaultChecked={defaultType === p.key} className="h-5 w-5 accent-[var(--primary)]" />
-                      {p.label}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Fecha *"><input type="date" name="date" className="input" defaultValue={editing?.date ?? today()} required /></Field>
-                <Field label="Cantidad *"><input name="quantity" className="input" inputMode="numeric" defaultValue={editing?.quantity ?? ""} required /></Field>
-              </div>
-              <Field label="Variedad *">
-                <input name="variety" className="input" list="variedades" defaultValue={editing?.variety ?? ""} placeholder="Ej. Williams, Gran Enano" required />
-                <datalist id="variedades">{varieties.map((v) => <option key={v.v} value={v.v} />)}</datalist>
-              </Field>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Lote"><input name="lot" className="input" defaultValue={editing?.lot ?? ""} /></Field>
-                <Field label="Origen / destino"><input name="party" className="input" defaultValue={editing?.party ?? ""} placeholder="Laboratorio, cliente…" /></Field>
-              </div>
-              <Field label="Descripción" hint="Para enfermas y mutaciones: describe el problema (síntomas, hojas, color…).">
-                <textarea name="description" className="input min-h-24" defaultValue={editing?.description ?? ""} />
-              </Field>
-              <Field label="Foto o archivo (opcional)"><input type="file" name="archivo" className="input" accept="image/*,application/pdf" /></Field>
-              <div className="flex gap-2">
-                <SubmitButton>{editing ? "Guardar cambios" : "Guardar registro"}</SubmitButton>
-                {editing && <Link href="?" className="btn btn-secondary">Cancelar</Link>}
-              </div>
-            </form>
+            <PlantForm
+              key={editing?.id ?? defaultType}
+              haciendaId={id}
+              types={PLANT_TYPES.map((p) => ({ key: p.key, label: p.label }))}
+              lots={lots}
+              varieties={varieties.map((v) => v.v)}
+              editing={editing ? { id: editing.id, type: editing.type, date: editing.date, variety: editing.variety, lot: editing.lot, quantity: editing.quantity, party: editing.party, description: editing.description } : undefined}
+              defaultType={defaultType ?? "entrada"}
+              today={today()}
+            />
           </Card>
         </div>
       </div>

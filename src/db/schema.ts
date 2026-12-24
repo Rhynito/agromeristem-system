@@ -45,6 +45,8 @@ export const haciendas = mysqlTable("haciendas", {
   hectares: double("hectares"),
   color: varchar("color", { length: 9 }).notNull().default("#2e8b3e"),
   notes: text("notes"),
+  /** Día de pago de la nómina: 0 = domingo … 6 = sábado. Vacío = sin día fijo. */
+  payDay: int("pay_day"),
   active: boolean("active").notNull().default(true),
   createdAt: createdAt(),
 });

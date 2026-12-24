@@ -1,0 +1,1 @@
+ALTER TABLE `haciendas` ADD `pay_day` int;

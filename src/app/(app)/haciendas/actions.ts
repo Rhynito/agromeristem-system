@@ -7,7 +7,7 @@ import { flash } from "@/lib/flash";
 import { bool, intOrNull, num, numOrNull, round2, str, strOrNull } from "@/lib/form";
 import { addDays, isValidDate, weekDays } from "@/lib/dates";
 import { saveUpload } from "@/lib/storage";
-import { payrollForWeek } from "@/lib/queries/haciendas";
+import { payrollForWeek, plantLots } from "@/lib/queries/haciendas";
 
 /* ---------- Haciendas ---------- */
 export async function saveHacienda(fd: FormData) {
@@ -19,6 +19,7 @@ export async function saveHacienda(fd: FormData) {
     hectares: numOrNull(fd, "hectares"),
     color: str(fd, "color") || "#2e7d32",
     notes: strOrNull(fd, "notes"),
+    payDay: (() => { const d = intOrNull(fd, "payDay"); return d != null && d >= 0 && d <= 6 ? d : null; })(),
   };
   if (!values.name) return flash("Escribe el nombre de la hacienda.", "error");
   if (id) {
@@ -36,7 +37,43 @@ export async function archiveHacienda(fd: FormData) {
   const id = intOrNull(fd, "id");
   if (!id) return;
   await db.update(t.haciendas).set({ active: false }).where(eq(t.haciendas.id, id));
-  await flash("Hacienda archivada. Sus datos se conservan.");
+  await flash("Hacienda archivada. Sus datos se conservan y puedes restaurarla desde Haciendas.");
+  redirect("/haciendas");
+}
+
+export async function restoreHacienda(fd: FormData) {
+  await requireUser();
+  const id = intOrNull(fd, "id");
+  if (!id) return;
+  await db.update(t.haciendas).set({ active: true }).where(eq(t.haciendas.id, id));
+  await flash("Hacienda restaurada.");
+  redirect(`/haciendas/${id}`);
+}
+
+/**
+ * Borra la hacienda y todo lo suyo: personal, asistencia, nómina, plantas y los egresos de nómina
+ * que se pasaron a Finanzas. Otros movimientos y eventos se conservan, solo pierden el vínculo.
+ * Para evitar accidentes hay que escribir el nombre exacto.
+ */
+export async function deleteHacienda(fd: FormData) {
+  await requireUser();
+  const id = intOrNull(fd, "id");
+  if (!id) return;
+  const [h] = await db.select().from(t.haciendas).where(eq(t.haciendas.id, id));
+  if (!h) return flash("La hacienda ya no existe.", "error");
+  if (str(fd, "confirmName").toLowerCase() !== h.name.trim().toLowerCase())
+    return flash(`Para eliminar, escribe exactamente el nombre: ${h.name}`, "error");
+  await db.transaction(async (tx) => {
+    await tx.delete(t.asistencias).where(eq(t.asistencias.haciendaId, id));
+    await tx.delete(t.pagosNomina).where(eq(t.pagosNomina.haciendaId, id));
+    await tx.delete(t.plantMovimientos).where(eq(t.plantMovimientos.haciendaId, id));
+    await tx.delete(t.trabajadores).where(eq(t.trabajadores.haciendaId, id));
+    await tx.delete(t.movimientos).where(and(eq(t.movimientos.haciendaId, id), eq(t.movimientos.source, "nomina")));
+    await tx.update(t.movimientos).set({ haciendaId: null }).where(eq(t.movimientos.haciendaId, id));
+    await tx.update(t.eventos).set({ haciendaId: null }).where(eq(t.eventos.haciendaId, id));
+    await tx.delete(t.haciendas).where(eq(t.haciendas.id, id));
+  });
+  await flash(`Hacienda "${h.name}" eliminada con todos sus datos.`);
   redirect("/haciendas");
 }
 
@@ -177,6 +214,13 @@ export async function savePlantMovimiento(fd: FormData) {
   const variety = str(fd, "variety");
   if (!["entrada", "salida", "descarte", "enferma", "mutacion"].includes(type) || quantity <= 0 || !isValidDate(date) || !variety)
     return flash("Revisa: tipo, fecha, variedad y cantidad son obligatorios.", "error");
+  if (type === "salida" || type === "descarte") {
+    const lot = strOrNull(fd, "lot");
+    const k = (v: string, l: string | null) => `${v.trim().toLowerCase()}|${(l ?? "").trim().toLowerCase()}`;
+    const available = (await plantLots(haciendaId, id ?? undefined)).find((l) => k(l.variety, l.lot) === k(variety, lot))?.stock ?? 0;
+    if (quantity > available)
+      return flash(available > 0 ? `Solo hay ${available} plantas de ${variety}${lot ? ` lote ${lot}` : ""} en inventario.` : `No hay plantas de ${variety}${lot ? ` lote ${lot}` : ""} en inventario.`, "error");
+  }
   let archivoId: number | null = null;
   try { archivoId = await saveUpload(fd.get("archivo"), user.id); } catch (e) { return flash((e as Error).message, "error"); }
   const values = {

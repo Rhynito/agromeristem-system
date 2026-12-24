@@ -26,7 +26,7 @@ export default async function AsistenciaPage({ params, searchParams }: { params:
   return (
     <Card
       title="Asistencia de la semana"
-      subtitle="Elige qué labor hizo cada persona cada día. Si trabajó por horas, escribe las horas."
+      subtitle="Marca la casilla de los días que vino cada persona: se pone su labor habitual. Si ese día hizo otra cosa, cámbiala abajo."
       icon={CalendarCheck}
       action={<WeekNav week={week} />}
     >

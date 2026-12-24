@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { and, between, eq, sql } from "drizzle-orm";
-import { Users, Wallet, Sprout, Tractor, Scale, BellRing, CalendarDays, AlertTriangle, HandCoins, Bug, ArrowRight } from "lucide-react";
+import { Users, Wallet, Sprout, Tractor, Scale, BellRing, CalendarDays, AlertTriangle, HandCoins, Bug, ArrowRight, CalendarClock } from "lucide-react";
 import { db, t } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { listHaciendas, listMaquinas } from "@/lib/queries/common";
 import { monthlyTotals, totals } from "@/lib/queries/finanzas";
-import { payrollByWeek } from "@/lib/queries/haciendas";
+import { payrollByWeek, pendingPayroll } from "@/lib/queries/haciendas";
 import { calendarItems, EVENT_KINDS } from "@/lib/queries/calendar";
-import { addDays, lastMonths, monthStart, today, weekStart } from "@/lib/dates";
+import { addDays, DIAS_SEMANA, lastMonths, monthStart, paydays, today, weekPaidOn, weekStart } from "@/lib/dates";
 import { fmtDate, fmtDateLong, fmtMoney, fmtMonth, fmtNum } from "@/lib/format";
 import { Card, Stat } from "@/components/ui";
 import { BarsChart } from "@/components/charts";
@@ -16,16 +16,14 @@ export default async function Dashboard() {
   const user = await requireUser();
   const now = today();
   const ws = weekStart(now), we = addDays(ws, 6);
-  const prevWs = addDays(ws, -7);
   const ms = monthStart(now);
   const months = lastMonths(6, now);
 
-  const [haciendas, maquinas, [workers], weekPayroll, payWeeks, [prevUnpaid], stock, [machineWeek], monthTot, monthly, [porCobrar], [sick], upcoming] = await Promise.all([
+  const [haciendas, maquinas, [workers], payWeeks, pending, stock, [machineWeek], monthTot, monthly, [porCobrar], [sick], upcoming] = await Promise.all([
     listHaciendas(), listMaquinas(),
     db.select({ n: sql<number>`COUNT(*)`.mapWith(Number) }).from(t.trabajadores).where(eq(t.trabajadores.active, true)),
-    payrollByWeek(null, ws, we),
     payrollByWeek(null, addDays(ws, -7 * 7), we),
-    db.select({ n: sql<number>`COUNT(*)`.mapWith(Number) }).from(t.pagosNomina).where(and(eq(t.pagosNomina.weekStart, prevWs), eq(t.pagosNomina.paid, false))),
+    pendingPayroll(8),
     db.select({
       h: t.plantMovimientos.haciendaId,
       n: sql<number>`SUM(CASE ${t.plantMovimientos.type} WHEN 'entrada' THEN ${t.plantMovimientos.quantity} WHEN 'salida' THEN -${t.plantMovimientos.quantity} WHEN 'descarte' THEN -${t.plantMovimientos.quantity} ELSE 0 END)`.mapWith(Number),
@@ -39,8 +37,11 @@ export default async function Dashboard() {
   ]);
 
   // Nómina pagada vs. registrada de esta semana
-  const [weekPaid] = await db.select({ s: sql<number>`COALESCE(SUM(${t.pagosNomina.total}),0)`.mapWith(Number) }).from(t.pagosNomina).where(and(eq(t.pagosNomina.weekStart, ws), eq(t.pagosNomina.paid, true)));
-  const weekTotal = weekPayroll[0]?.total ?? 0;
+  // Nómina de esta semana: total (con extras y descuentos), pagado y por pagar salen del mismo cálculo.
+  const thisWeek = pending.filter((p) => p.week === ws);
+  const weekTotal = thisWeek.reduce((a, p) => a + p.total, 0);
+  const weekPaid = thisWeek.reduce((a, p) => a + p.paid, 0);
+  const weekPending = thisWeek.reduce((a, p) => a + p.pending, 0);
   const totalStock = stock.reduce((a, s) => a + s.n, 0);
   const result = monthTot.ingresos - monthTot.egresos;
   const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Guayaquil", hour: "numeric", hour12: false }).format(new Date()));
@@ -58,10 +59,31 @@ export default async function Dashboard() {
   const plantsByH = haciendas.map((h) => ({ hacienda: h.name, plantas: stock.find((s) => s.h === h.id)?.n ?? 0 }));
 
   const alerts: { icon: typeof Bug; text: string; href: string; tone: string }[] = [];
-  if (prevUnpaid?.n) alerts.push({ icon: Wallet, text: `${prevUnpaid.n} persona(s) sin cobrar la nómina de la semana pasada`, href: "/haciendas", tone: "text-warning" });
+  // Días de pago de nómina por hacienda
+  const pendingOf = (h: number, w: string) => pending.find((p) => p.haciendaId === h && p.week === w)?.pending ?? 0;
+  const covered = new Set<string>();
+  for (const h of haciendas) {
+    if (h.payDay == null) continue;
+    const { next, prev } = paydays(h.payDay, now);
+    const wPrev = weekPaidOn(prev), wNext = weekPaidOn(next);
+    const late = pendingOf(h.id, wPrev);
+    if (late > 0 && wPrev !== wNext) {
+      covered.add(`${h.id}|${wPrev}`);
+      alerts.push({ icon: AlertTriangle, text: `Nómina atrasada de ${h.name} (semana del ${fmtDate(wPrev, { year: false })}): faltan ${fmtMoney(late)}`, href: `/haciendas/${h.id}/nomina?semana=${wPrev}`, tone: "text-danger" });
+    }
+    const due = pendingOf(h.id, wNext);
+    const inDays = Math.round((Date.parse(next) - Date.parse(now)) / 864e5);
+    if (due > 0 && inDays <= 2) {
+      covered.add(`${h.id}|${wNext}`);
+      const when = inDays === 0 ? "Hoy" : inDays === 1 ? "Mañana" : `El ${DIAS_SEMANA[h.payDay].toLowerCase()}`;
+      alerts.push({ icon: CalendarClock, text: `${when} toca pagar la nómina de ${h.name}: ${fmtMoney(due)} por pagar`, href: `/haciendas/${h.id}/nomina?semana=${wNext}`, tone: "text-warning" });
+    }
+  }
+  const olderPending = pending.filter((p) => p.week < ws && p.pending > 0 && !covered.has(`${p.haciendaId}|${p.week}`)).reduce((a, p) => a + p.pending, 0);
+  if (olderPending > 0) alerts.push({ icon: Wallet, text: `Nómina sin pagar de semanas anteriores: ${fmtMoney(olderPending)}`, href: "/finanzas#nomina", tone: "text-warning" });
   if (porCobrar?.n) alerts.push({ icon: HandCoins, text: `${porCobrar.n} orden(es) terminada(s) por cobrar: ${fmtMoney(porCobrar.s)}`, href: "/maquinaria/ordenes?estado=terminada", tone: "text-info" });
   if (sick?.n) alerts.push({ icon: Bug, text: `${fmtNum(sick.n)} plantas enfermas o con mutación registradas esta semana`, href: "/haciendas", tone: "text-danger" });
-  const payDue = upcoming.filter((u) => u.kind === "pago" && !u.done);
+  const payDue = upcoming.filter((u) => u.kind === "pago" && !u.done && !u.key.startsWith("p"));
   if (payDue.length) alerts.push({ icon: AlertTriangle, text: `${payDue.length} pago(s) programado(s) en los próximos 7 días`, href: "/calendario", tone: "text-danger" });
 
   return (
@@ -73,7 +95,7 @@ export default async function Dashboard() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <Stat label="Personal activo" value={workers.n} hint={`${haciendas.length} hacienda(s)`} icon={Users} href="/haciendas" />
-        <Stat label="Nómina esta semana" value={fmtMoney(weekTotal)} hint={`Pagado ${fmtMoney(weekPaid?.s ?? 0)}`} icon={Wallet} tone="yellow" href="/haciendas" />
+        <Stat label="Nómina esta semana" value={fmtMoney(weekTotal)} hint={`Pagado ${fmtMoney(weekPaid)} · por pagar ${fmtMoney(weekPending)}`} icon={Wallet} tone="yellow" href="/haciendas" />
         <Stat label="Plantas en inventario" value={fmtNum(totalStock)} icon={Sprout} href="/haciendas" />
         <Stat label="Horas de máquina (semana)" value={fmtNum(machineWeek.h)} hint={`Gastos ${fmtMoney(machineWeek.g)}`} icon={Tractor} tone="orange" href="/maquinaria" />
         <Stat label="Resultado del mes" value={fmtMoney(result)} hint={`Entró ${fmtMoney(monthTot.ingresos)} · salió ${fmtMoney(monthTot.egresos)}`} icon={Scale} tone={result >= 0 ? "green" : "red"} href="/finanzas" />

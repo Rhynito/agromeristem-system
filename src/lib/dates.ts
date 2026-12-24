@@ -53,3 +53,21 @@ export function isValidDate(s: unknown): s is string {
 export function dow(iso: string) {
   return toUTC(iso).getUTCDay();
 }
+
+export const DIAS_SEMANA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+
+/**
+ * Semana de nómina (lunes) que se paga en una fecha de pago.
+ * Si se paga lunes, martes o miércoles, se paga la semana anterior; si no, la misma semana.
+ */
+export function weekPaidOn(payDate: string) {
+  const d = dow(payDate);
+  return d >= 1 && d <= 3 ? addDays(weekStart(payDate), -7) : weekStart(payDate);
+}
+
+/** Próximo día de pago (hoy incluido) y el anterior (antes de hoy). */
+export function paydays(payDay: number, now = today()) {
+  const ahead = (payDay - dow(now) + 7) % 7;
+  const next = addDays(now, ahead);
+  return { next, prev: addDays(next, -7) };
+}
