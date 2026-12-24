@@ -46,11 +46,8 @@ Para ver la plataforma con datos de ejemplo usa `npm run db:seed -- --demo` en u
    - `AUTH_SECRET=` una clave larga al azar (`openssl rand -base64 48`)
    - `UPLOAD_DIR=` una carpeta **fuera** de la carpeta de la app, p. ej. `/home/uXXXXXXX/agromeristem-archivos`, para que los archivos subidos no se borren al volver a publicar.
    - `COMPANY_RUC=` el RUC de Agromeristem (para clasificar facturas emitidas/recibidas).
-5. Despliega. Al arrancar, la app crea las tablas sola. Luego, por SSH (hPanel › Avanzado › Acceso SSH), dentro de la carpeta de la app:
-   ```bash
-   npm run db:seed
-   npm run admin:create -- "Nombre" correo@dominio.com "clave-segura"
-   ```
+   - `ADMIN_EMAIL`, `ADMIN_PASSWORD` (mín. 8 caracteres) y opcional `ADMIN_NAME`: tu primer usuario. Solo se usan si la base no tiene ningún usuario; después puedes borrarlas.
+5. Despliega. En el primer arranque la app crea las tablas, carga las labores/categorías/tipos de trabajo iniciales y crea tu administrador. No hace falta SSH. (Si prefieres SSH: `npm run db:seed` y `npm run admin:create -- "Nombre" correo "clave"`.)
 6. Activa el **SSL** gratuito para el subdominio (hPanel › Seguridad › SSL).
 
 Los nombres exactos de los menús de hPanel pueden variar un poco.
