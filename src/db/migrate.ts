@@ -1,8 +1,22 @@
 import { migrate } from "drizzle-orm/mysql2/migrator";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { db } from "./index";
+import { MIGRATIONS } from "./migrations.generated";
 
-/** Aplica las migraciones pendientes de la carpeta /drizzle. Es seguro llamarla varias veces. */
+/** Escribe las migraciones incluidas en el código en una carpeta temporal y devuelve su ruta. */
+function migrationsFolder() {
+  const dir = path.join(os.tmpdir(), "agromeristem-migraciones");
+  for (const [name, content] of Object.entries(MIGRATIONS)) {
+    const file = path.join(dir, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, content);
+  }
+  return dir;
+}
+
+/** Aplica las migraciones pendientes. Es seguro llamarla varias veces. */
 export async function runMigrations() {
-  await migrate(db, { migrationsFolder: path.join(process.cwd(), "drizzle") });
+  await migrate(db, { migrationsFolder: migrationsFolder() });
 }

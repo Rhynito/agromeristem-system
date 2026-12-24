@@ -8,10 +8,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",
-    "db:generate": "drizzle-kit generate",
+    "db:generate": "drizzle-kit generate && node scripts/embed-migrations.mjs",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
-    "admin:create": "tsx scripts/create-admin.ts"
+    "admin:create": "tsx scripts/create-admin.ts",
+    "prebuild": "node scripts/embed-migrations.mjs"
   },
   "engines": {
     "node": ">=20"
