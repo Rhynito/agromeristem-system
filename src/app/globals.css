@@ -34,33 +34,34 @@
   --chart-grid: #e6ece3;
 }
 [data-theme="dark"] {
+  /* Gris oscuro cálido y neutro; el verde queda solo como acento. */
   color-scheme: dark;
-  --bg: #0e140f;
-  --surface: #151d16;
-  --surface-2: #1b251c;
-  --border: #2a382c;
-  --text: #e7efe5;
-  --muted: #9fb1a2;
-  --primary: #4caf50;
-  --primary-hover: #5cc061;
-  --primary-soft: #1d3320;
-  --primary-ink: #08140a;
+  --bg: #1f1e1d;
+  --surface: #262624;
+  --surface-2: #30302e;
+  --border: #3e3d3a;
+  --text: #f2f1ec;
+  --muted: #a9a69e;
+  --primary: #5cb860;
+  --primary-hover: #6fc873;
+  --primary-soft: #2c3a2c;
+  --primary-ink: #0d1a0e;
   --accent: #f5cd4a;
-  --accent-soft: #3a3214;
+  --accent-soft: #3a3420;
   --accent-ink: #fff3c4;
   --danger: #ef6b6b;
-  --danger-soft: #3a1b1b;
+  --danger-soft: #3d2424;
   --warning: #f0a947;
-  --warning-soft: #3a2a12;
+  --warning-soft: #3b2f1c;
   --info: #5aa2f0;
-  --info-soft: #16283d;
+  --info-soft: #1f2c3b;
   --chart-in: #3fae4f;
   --chart-out: #eb6263;
   --chart-1: #3fae4f;
   --chart-2: #338ced;
   --chart-3: #d28e05;
   --chart-4: #9887ef;
-  --chart-grid: #243026;
+  --chart-grid: #3a3936;
 }
 
 /* Tamaño de letra por usuario */
