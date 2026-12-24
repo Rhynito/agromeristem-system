@@ -6,8 +6,9 @@ const globalForDb = globalThis as unknown as { pool?: mysql.Pool };
 
 function createPool() {
   const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("Falta DATABASE_URL en el archivo .env");
-  return mysql.createPool({ uri: url, connectionLimit: 5, dateStrings: true, timezone: "Z" });
+  // Sin DATABASE_URL la app compila igual; solo fallarán las consultas hasta configurarla.
+  if (!url && process.env.NEXT_PHASE !== "phase-production-build") console.error("[db] Falta DATABASE_URL: configúrala en las variables de entorno");
+  return mysql.createPool({ uri: url || "mysql://sin-configurar@127.0.0.1:3306/sin_configurar", connectionLimit: 5, dateStrings: true, timezone: "Z" });
 }
 
 export const pool = globalForDb.pool ?? createPool();
