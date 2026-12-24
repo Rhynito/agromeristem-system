@@ -46,6 +46,7 @@ Para ver la plataforma con datos de ejemplo usa `npm run db:seed -- --demo` en u
    - `AUTH_SECRET=` una clave larga al azar (`openssl rand -base64 48`)
    - `UPLOAD_DIR=` una carpeta **fuera** de la carpeta de la app, p. ej. `/home/uXXXXXXX/agromeristem-archivos`, para que los archivos subidos no se borren al volver a publicar.
    - `COMPANY_RUC=` el RUC de Agromeristem (para clasificar facturas emitidas/recibidas).
+   - Si Hostinger conectó la base por ti y creó variables como `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, no hace falta `DATABASE_URL`: la app las usa directamente.
    - `ADMIN_EMAIL`, `ADMIN_PASSWORD` (mín. 8 caracteres) y opcional `ADMIN_NAME`: tu primer usuario. Solo se usan si la base no tiene ningún usuario; después puedes borrarlas.
 5. Despliega. En el primer arranque la app crea las tablas, carga las labores/categorías/tipos de trabajo iniciales y crea tu administrador. No hace falta SSH. (Si prefieres SSH: `npm run db:seed` y `npm run admin:create -- "Nombre" correo "clave"`.)
 6. Activa el **SSL** gratuito para el subdominio (hPanel › Seguridad › SSL).
