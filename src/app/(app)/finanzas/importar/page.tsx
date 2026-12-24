@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import { FileText, Landmark } from "lucide-react";
 import { Card, PageHeader } from "@/components/ui";
 import { SubmitButton } from "@/components/client";
@@ -6,7 +7,8 @@ import { BankImport } from "./bank-import";
 
 export const metadata = { title: "Importar" };
 
-export default function ImportarPage() {
+export default async function ImportarPage() {
+  await requireUser();
   return (
     <>
       <PageHeader title="Importar" subtitle="Trae las facturas del SRI y los movimientos del banco para no escribir todo a mano." />

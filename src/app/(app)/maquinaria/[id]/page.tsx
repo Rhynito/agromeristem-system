@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { and, asc, between, eq, sql } from "drizzle-orm";
 import { Clock, Fuel, Utensils, Receipt, Settings2, Tractor } from "lucide-react";
@@ -14,6 +15,7 @@ import { MaquinaForm } from "../maquina-form";
 import { saveHojaSemanal } from "../actions";
 
 export default async function MaquinaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ semana?: string }> }) {
+  await requireUser();
   const id = Number((await params).id);
   const week = weekFromParam((await searchParams).semana);
   const days = weekDays(week);

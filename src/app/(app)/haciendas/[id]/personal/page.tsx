@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
 import { UserPlus, Users, Pencil } from "lucide-react";
@@ -9,6 +10,7 @@ import { SubmitButton } from "@/components/client";
 import { saveTrabajador } from "../../actions";
 
 export default async function PersonalPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ editar?: string; inactivos?: string }> }) {
+  await requireUser();
   const id = Number((await params).id);
   const sp = await searchParams;
   const [workers, labores] = await Promise.all([

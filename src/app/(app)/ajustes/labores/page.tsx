@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import Link from "next/link";
 import { Tags, Pencil } from "lucide-react";
 import { listLabores } from "@/lib/queries/common";
@@ -9,6 +10,7 @@ import { saveLabor } from "../actions";
 export const metadata = { title: "Labores y pagos" };
 
 export default async function LaboresPage({ searchParams }: { searchParams: Promise<{ editar?: string }> }) {
+  await requireUser();
   const sp = await searchParams;
   const labores = await listLabores(false);
   const e = labores.find((l) => l.id === Number(sp.editar));

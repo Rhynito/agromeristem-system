@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
 import { Hammer, Pencil, Star, Truck } from "lucide-react";
@@ -11,6 +12,7 @@ import { savePrecio, saveTipoTrabajo } from "../actions";
 export const metadata = { title: "Trabajos y precios" };
 
 export default async function TiposTrabajoPage({ searchParams }: { searchParams: Promise<{ tipo?: string; nuevo?: string }> }) {
+  await requireUser();
   const sp = await searchParams;
   const tipos = await db.select().from(t.tiposTrabajo).orderBy(asc(t.tiposTrabajo.name));
   const sel = sp.nuevo ? undefined : tipos.find((x) => x.id === Number(sp.tipo)) ?? tipos[0];

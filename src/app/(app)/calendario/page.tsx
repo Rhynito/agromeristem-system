@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, CalendarDays, Check, Trash2 } from "lucide-react";
 import { db, t } from "@/db";
@@ -13,6 +14,7 @@ import { deleteEvento, saveEvento, toggleEvento } from "./actions";
 export const metadata = { title: "Calendario" };
 
 export default async function CalendarioPage({ searchParams }: { searchParams: Promise<{ mes?: string; dia?: string; editar?: string }> }) {
+  await requireUser();
   const sp = await searchParams;
   const now = today();
   const month = /^\d{4}-\d{2}$/.test(sp.mes ?? "") ? `${sp.mes}-01` : now.slice(0, 7) + "-01";

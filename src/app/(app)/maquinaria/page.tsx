@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import Link from "next/link";
 import { and, between, sql } from "drizzle-orm";
 import { Tractor, Plus, Clock, Fuel } from "lucide-react";
@@ -11,6 +12,7 @@ import { MaquinaForm } from "./maquina-form";
 export const metadata = { title: "Maquinaria" };
 
 export default async function MaquinariaPage() {
+  await requireUser();
   const ws = weekStart(today());
   const [maquinas, proveedores, stats] = await Promise.all([
     listMaquinas(),

@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import Link from "next/link";
 import { Wallet } from "lucide-react";
 import { getHacienda } from "@/lib/queries/common";
@@ -11,6 +12,7 @@ import { NominaPdf } from "@/components/reports";
 import { saveNomina } from "../../actions";
 
 export default async function NominaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ semana?: string }> }) {
+  await requireUser();
   const id = Number((await params).id);
   const week = weekFromParam((await searchParams).semana);
   const [h, p] = await Promise.all([getHacienda(id), payrollForWeek(id, week)]);

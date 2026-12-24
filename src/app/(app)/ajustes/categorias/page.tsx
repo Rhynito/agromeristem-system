@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import Link from "next/link";
 import { listCategorias } from "@/lib/queries/common";
 import { Badge, Card, Field, PageHeader, SWATCHES } from "@/components/ui";
@@ -7,6 +8,7 @@ import { deleteCategoria, saveCategoria } from "../actions";
 export const metadata = { title: "Categorías" };
 
 export default async function CategoriasPage({ searchParams }: { searchParams: Promise<{ editar?: string }> }) {
+  await requireUser();
   const sp = await searchParams;
   const cats = await listCategorias();
   const e = cats.find((c) => c.id === Number(sp.editar));

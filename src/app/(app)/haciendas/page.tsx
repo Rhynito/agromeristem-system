@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import Link from "next/link";
 import { and, between, eq, sql } from "drizzle-orm";
 import { MapPin, Sprout, Users, Wallet, Plus } from "lucide-react";
@@ -11,6 +12,7 @@ import { HaciendaForm } from "./hacienda-form";
 export const metadata = { title: "Haciendas" };
 
 export default async function HaciendasPage({ searchParams }: { searchParams: Promise<{ nueva?: string }> }) {
+  await requireUser();
   const { nueva } = await searchParams;
   const haciendas = await listHaciendas();
   const ws = weekStart(today());

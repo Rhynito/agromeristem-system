@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import Link from "next/link";
 import { asc, eq, sql } from "drizzle-orm";
 import { Users, Search } from "lucide-react";
@@ -10,6 +11,7 @@ import { saveCliente } from "./actions";
 export const metadata = { title: "Clientes" };
 
 export default async function ClientesPage({ searchParams }: { searchParams: Promise<{ editar?: string; q?: string }> }) {
+  await requireUser();
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().toLowerCase();
   const [rows, ingresos, especiales] = await Promise.all([

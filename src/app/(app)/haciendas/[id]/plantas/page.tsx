@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import Link from "next/link";
 import { sql } from "drizzle-orm";
 import { Sprout, ArrowDownToLine, ArrowUpFromLine, Bug, Dna, Trash2, Plus, Pencil } from "lucide-react";
@@ -16,6 +17,7 @@ import { deletePlantMovimiento, savePlantMovimiento } from "../../actions";
 const toneOf = (k: string) => PLANT_TYPES.find((p) => p.key === k)?.tone ?? "gray";
 
 export default async function PlantasPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ desde?: string; hasta?: string; editar?: string; tipo?: string }> }) {
+  await requireUser();
   const id = Number((await params).id);
   const sp = await searchParams;
   const { from, to } = periodFromParams(sp, today().slice(0, 4) + "-01-01");

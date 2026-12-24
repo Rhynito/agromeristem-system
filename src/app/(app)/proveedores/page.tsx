@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import Link from "next/link";
 import { asc, eq, sql } from "drizzle-orm";
 import { Truck, Search } from "lucide-react";
@@ -10,6 +11,7 @@ import { saveProveedor } from "../clientes/actions";
 export const metadata = { title: "Proveedores" };
 
 export default async function ProveedoresPage({ searchParams }: { searchParams: Promise<{ editar?: string; q?: string }> }) {
+  await requireUser();
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().toLowerCase();
   const [rows, gastos] = await Promise.all([

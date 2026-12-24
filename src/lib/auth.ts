@@ -11,12 +11,14 @@ export const getCurrentUser = cache(async () => {
   const session = await verifySession(jar.get(SESSION_COOKIE)?.value);
   if (!session) return null;
   const [user] = await db.select().from(t.users).where(eq(t.users.id, session.uid));
-  if (!user || !user.active) return null;
+  // La cuenta debe existir, estar activa y la sesión no debe haber sido cerrada (cambio de clave, bloqueo…)
+  if (!user || !user.active || user.sessionVersion !== session.v) return null;
   return user;
 });
 
 export async function requireUser() {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  // Sesión inexistente o cerrada: /salir borra la cookie vieja y lleva al login.
+  if (!user) redirect("/salir");
   return user;
 }

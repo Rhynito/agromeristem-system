@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { ClipboardList, Trash2 } from "lucide-react";
@@ -20,6 +21,7 @@ const STATUS: { key: string; label: string; tone: Tone }[] = [
 ];
 
 export default async function OrdenesPage({ searchParams }: { searchParams: Promise<{ estado?: string; editar?: string }> }) {
+  await requireUser();
   const sp = await searchParams;
   const [ordenes, clientes, tipos, maquinas, special] = await Promise.all([
     db.select().from(t.ordenesTrabajo).where(sp.estado ? eq(t.ordenesTrabajo.status, sp.estado) : undefined).orderBy(desc(t.ordenesTrabajo.date), desc(t.ordenesTrabajo.id)).limit(300),

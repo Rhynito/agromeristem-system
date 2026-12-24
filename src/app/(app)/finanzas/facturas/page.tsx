@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import Link from "next/link";
 import { and, between, desc, eq, sql } from "drizzle-orm";
 import { FileText, Upload } from "lucide-react";
@@ -10,6 +11,7 @@ import { PeriodFilter, periodFromParams } from "@/components/period-filter";
 export const metadata = { title: "Facturas SRI" };
 
 export default async function FacturasPage({ searchParams }: { searchParams: Promise<{ desde?: string; hasta?: string; dir?: string }> }) {
+  await requireUser();
   const sp = await searchParams;
   const { from, to } = periodFromParams(sp, addMonths(today(), -2));
   const where = and(between(t.facturas.issueDate, from, to), sp.dir ? eq(t.facturas.direction, sp.dir) : undefined);

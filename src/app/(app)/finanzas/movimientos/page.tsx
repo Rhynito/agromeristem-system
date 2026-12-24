@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import Link from "next/link";
 import { and, between, desc, eq, like, or, sql, type SQL } from "drizzle-orm";
 import { ArrowLeftRight, Trash2 } from "lucide-react";
@@ -17,6 +18,7 @@ const SOURCES: Record<string, string> = { manual: "Manual", banco: "Banco", sri:
 type SP = { desde?: string; hasta?: string; tipo?: string; cat?: string; q?: string; origen?: string; editar?: string; nuevo?: string };
 
 export default async function MovimientosPage({ searchParams }: { searchParams: Promise<SP> }) {
+  await requireUser();
   const sp = await searchParams;
   const { from, to } = periodFromParams(sp, addMonths(today(), -2));
   const where: SQL[] = [between(t.movimientos.date, from, to)];

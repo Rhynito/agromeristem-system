@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { Card, Field, PageHeader } from "@/components/ui";
 import { SubmitButton } from "@/components/client";
 import { saveCuenta } from "../actions";
+import { logoutEverywhere } from "@/app/actions/auth";
 
 export const metadata = { title: "Mi cuenta" };
 
@@ -43,6 +44,11 @@ export default async function CuentaPage() {
           </div>
         </Card>
         <div className="lg:col-span-2"><SubmitButton className="btn btn-primary text-lg">Guardar</SubmitButton></div>
+      </form>
+      <form action={logoutEverywhere} className="card mt-6">
+        <h2 className="card-title">Seguridad</h2>
+        <p className="card-sub mb-4">Si perdiste un celular o entraste desde una computadora ajena, cierra la sesión en todos lados. Tendrás que volver a ingresar.</p>
+        <SubmitButton className="btn btn-danger" pendingText="Cerrando…">Cerrar sesión en todos los dispositivos</SubmitButton>
       </form>
     </>
   );

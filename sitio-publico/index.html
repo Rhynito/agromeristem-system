@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agromeristem · Plantas de banano</title>
+  <meta name="description" content="Agromeristem: producción de plantas de banano en Ecuador. Nuestro sitio web estará listo muy pronto.">
+  <meta name="theme-color" content="#2e7d32">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232e7d32'/%3E%3Cpath d='M32 52c0-14 4-26 16-36-14 2-22 12-22 24-4-6-10-8-14-8 2 8 8 14 14 16' fill='none' stroke='%23f2c230' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root { --green: #2e7d32; --green-dark: #1b4d1f; --leaf: #e3f1e1; --yellow: #f2c230; --ink: #17261a; --muted: #56685a; }
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      min-height: 100vh; display: flex; flex-direction: column;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink);
+      background:
+        radial-gradient(ellipse 80% 60% at 85% 10%, rgba(242,194,48,.25), transparent 60%),
+        radial-gradient(ellipse 70% 70% at 10% 100%, rgba(46,125,50,.22), transparent 60%),
+        #f6f9f3;
+    }
+    main { flex: 1; display: grid; place-items: center; padding: 3rem 1.5rem; }
+    .wrap { max-width: 40rem; text-align: center; }
+    .logo { display: block; width: 88px; height: 88px; margin: 0 auto 1.75rem; filter: drop-shadow(0 10px 25px rgba(46,125,50,.35)); }
+    .tag { display: inline-block; padding: .35rem .9rem; border-radius: 999px; background: var(--leaf); color: var(--green); font-weight: 600; font-size: .95rem; letter-spacing: .02em; }
+    h1 { margin-top: 1rem; font-size: clamp(2.6rem, 8vw, 4.2rem); line-height: 1.05; letter-spacing: -.02em; color: var(--green-dark); }
+    h1 span { color: var(--green); }
+    p.lead { margin-top: 1.25rem; font-size: clamp(1.1rem, 2.6vw, 1.35rem); line-height: 1.6; color: var(--muted); }
+    .bar { width: 72px; height: 6px; border-radius: 6px; background: var(--yellow); margin: 2rem auto 0; }
+    .soon { margin-top: 1.5rem; font-size: 1.1rem; font-weight: 600; color: var(--green-dark); }
+    footer { padding: 1.5rem; text-align: center; font-size: .9rem; color: var(--muted); }
+    .leaves { position: fixed; inset: auto -60px -80px auto; width: 340px; opacity: .12; pointer-events: none; }
+    @media (max-width: 600px) { .leaves { width: 220px; } }
+  </style>
+</head>
+<body>
+  <svg class="leaves" viewBox="0 0 200 200" aria-hidden="true">
+    <path d="M30 190C40 120 80 60 170 20 120 70 95 120 90 190" fill="#2e7d32"/>
+    <path d="M60 195c20-50 55-90 120-110-40 35-65 70-75 110" fill="#3f9d45"/>
+  </svg>
+  <main>
+    <div class="wrap">
+      <svg class="logo" viewBox="0 0 64 64" role="img" aria-label="Agromeristem">
+        <rect width="64" height="64" rx="14" fill="#2e7d32"/>
+        <path d="M32 52c0-14 4-26 16-36-14 2-22 12-22 24-4-6-10-8-14-8 2 8 8 14 14 16" fill="none" stroke="#f2c230" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="tag">Ecuador</span>
+      <h1>Agro<span>meristem</span></h1>
+      <p class="lead">Plantas de banano sanas y de calidad, cuidadas desde el inicio.</p>
+      <div class="bar"></div>
+      <p class="soon">Nuestro sitio web estará listo muy pronto.</p>
+    </div>
+  </main>
+  <footer>© <span id="y">2026</span> Agromeristem. Todos los derechos reservados.</footer>
+  <script>document.getElementById("y").textContent = new Date().getFullYear();</script>
+</body>
+</html>

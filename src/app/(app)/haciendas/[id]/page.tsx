@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import { and, eq, sql } from "drizzle-orm";
 import { Users, Wallet, Sprout, Bug, Settings2 } from "lucide-react";
 import { db, t } from "@/db";
@@ -12,6 +13,7 @@ import { HaciendaForm } from "../hacienda-form";
 import { archiveHacienda } from "../actions";
 
 export default async function HaciendaResumen({ params }: { params: Promise<{ id: string }> }) {
+  await requireUser();
   const id = Number((await params).id);
   const h = (await getHacienda(id))!;
   const now = today();

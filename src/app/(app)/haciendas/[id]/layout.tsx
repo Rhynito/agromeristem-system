@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/auth";
 import { MapPin } from "lucide-react";
 import { getHacienda } from "@/lib/queries/common";
 import { PageHeader } from "@/components/ui";
 import { HaciendaTabs } from "./tabs";
 
 export default async function HaciendaLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
+  await requireUser();
   const { id } = await params;
   const h = await getHacienda(Number(id));
   if (!h) notFound();

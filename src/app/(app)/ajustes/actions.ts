@@ -1,7 +1,9 @@
 "use server";
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
+import { cookies } from "next/headers";
+import { SESSION_COOKIE, cookieOptions, signSession } from "@/lib/session";
 import { db, t } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { flash } from "@/lib/flash";
@@ -61,7 +63,9 @@ export async function saveUsuario(fd: FormData) {
   if (id && password && password.length < 8) return flash("La contraseña debe tener al menos 8 caracteres.", "error");
   const active = id === me.id ? true : id ? bool(fd, "active") : true;
   const patch = { name, email, active, ...(password ? { passwordHash: await bcrypt.hash(password, 10) } : {}) };
-  if (id) await db.update(t.users).set(patch).where(eq(t.users.id, id));
+  // Cambiar la clave o bloquear la cuenta cierra todas sus sesiones abiertas.
+  const revoke = id && (password || !active) ? { sessionVersion: sql`${t.users.sessionVersion} + 1` } : {};
+  if (id) await db.update(t.users).set({ ...patch, ...revoke }).where(eq(t.users.id, id));
   else await db.insert(t.users).values({ name, email, passwordHash: await bcrypt.hash(password, 10) });
   await flash(id ? "Usuario actualizado." : "Administrador creado. Ya puede ingresar con su correo.");
   redirect("/ajustes/usuarios");
@@ -82,8 +86,12 @@ export async function saveCuenta(fd: FormData) {
     if (!(await bcrypt.compare(current, me.passwordHash))) return flash("La contraseña actual no es correcta.", "error");
     if (password.length < 8) return flash("La nueva contraseña debe tener al menos 8 caracteres.", "error");
     patch.passwordHash = await bcrypt.hash(password, 10);
+    patch.sessionVersion = me.sessionVersion + 1; // cierra la sesión en los demás dispositivos
   }
   await db.update(t.users).set(patch).where(eq(t.users.id, me.id));
+  if (patch.sessionVersion !== undefined) {
+    (await cookies()).set(SESSION_COOKIE, await signSession({ uid: me.id, v: patch.sessionVersion }), cookieOptions());
+  }
   await flash(password ? "Datos y contraseña actualizados." : "Preferencias guardadas.");
   redirect("/ajustes/cuenta");
 }

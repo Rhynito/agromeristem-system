@@ -18,6 +18,8 @@ export const users = mysqlTable("users", {
   theme: varchar("theme", { length: 10 }).notNull().default("light"), // light | dark | system
   fontScale: varchar("font_scale", { length: 12 }).notNull().default("normal"), // normal | grande | muy-grande
   active: boolean("active").notNull().default(true),
+  /** Se incrementa para cerrar todas las sesiones abiertas del usuario. */
+  sessionVersion: int("session_version").notNull().default(0),
   lastLoginAt: datetime("last_login_at"),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("users_email_uq").on(t.email)]);

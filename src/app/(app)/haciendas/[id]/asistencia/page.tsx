@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import Link from "next/link";
 import { and, asc, between, eq } from "drizzle-orm";
 import { CalendarCheck, Copy } from "lucide-react";
@@ -11,6 +12,7 @@ import { copyPreviousWeek, saveAsistencia } from "../../actions";
 import { AttendanceGrid } from "./grid";
 
 export default async function AsistenciaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ semana?: string }> }) {
+  await requireUser();
   const id = Number((await params).id);
   const week = weekFromParam((await searchParams).semana);
   const days = weekDays(week);

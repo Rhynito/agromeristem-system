@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import Link from "next/link";
 import { desc, eq, sql } from "drizzle-orm";
 import { TrendingUp, TrendingDown, Scale, HandCoins, Upload, Plus } from "lucide-react";
@@ -12,6 +13,7 @@ import { PeriodFilter, periodFromParams } from "@/components/period-filter";
 export const metadata = { title: "Finanzas" };
 
 export default async function FinanzasPage({ searchParams }: { searchParams: Promise<{ desde?: string; hasta?: string }> }) {
+  await requireUser();
   const sp = await searchParams;
   const { from, to } = periodFromParams(sp, addMonths(today(), -11));
   const [tot, monthly, egCat, inCat, porCobrar, ultimos] = await Promise.all([

@@ -20,7 +20,7 @@ Diseño sencillo, letra grande opcional y modo claro/oscuro, para que la use cua
 - **Next.js 15** (React 19, TypeScript) — una sola aplicación Node.js.
 - **MySQL** con Drizzle ORM (las migraciones están en `drizzle/` y se aplican solas al arrancar).
 - Gráficos con Recharts; PDFs generados en el navegador con jsPDF.
-- Sesiones firmadas (cookie segura, 30 días) y contraseñas con bcrypt. Solo cuentas de administrador por ahora.
+- Solo cuentas de administrador por ahora. Ver **Seguridad** abajo.
 
 ## Probar en tu computadora
 
@@ -57,6 +57,19 @@ Los nombres exactos de los menús de hPanel pueden variar un poco.
 
 ### Respaldos
 Todo vive en la base MySQL y en la carpeta `UPLOAD_DIR`. Hostinger hace respaldos automáticos; además conviene exportar la base cada semana (hPanel › Bases de datos › phpMyAdmin › Exportar).
+
+## Seguridad del acceso
+
+- **Nada se ve sin contraseña.** Cada pantalla, cada botón de guardar y cada archivo adjunto revisa la sesión en el servidor, no solo el navegador. Cambiar la dirección (URL) a mano, o entrar directo a `/finanzas`, `/api/archivos/…`, etc., lleva al login.
+- Sesión en cookie firmada (`HttpOnly`, `Secure`, 7 días). Una cookie inventada o firmada con otra clave no sirve.
+- **Cambiar la contraseña o bloquear un usuario cierra todas sus sesiones** en otros celulares o computadoras. En *Mi cuenta* hay un botón “Cerrar sesión en todos los dispositivos”.
+- Máximo 5 intentos fallidos por correo y 20 por conexión cada 15 minutos. El mensaje de error no revela si el correo existe.
+- En producción la app **no arranca el login** si `AUTH_SECRET` es corta o es la de ejemplo (mínimo 32 caracteres al azar).
+- Cabeceras de seguridad (no se puede incrustar en otra página, sin indexar en Google, HTTPS obligatorio) y páginas privadas sin guardar en caché.
+
+## Página pública (agromeristem.com)
+
+La carpeta `sitio-publico/` tiene una página sencilla de “muy pronto” para el dominio principal. Se sube a `public_html` de `agromeristem.com` con el Administrador de archivos de Hostinger (ver `sitio-publico/LEEME.md`). No enlaza a la plataforma.
 
 ## Archivos y Google Drive
 Los comprobantes, fotos y XML se guardan en el servidor (`UPLOAD_DIR`). Opcionalmente también se suben a una carpeta de Google Drive: ver [docs/google-drive.md](docs/google-drive.md).
